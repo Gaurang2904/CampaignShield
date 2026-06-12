@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampaignShield — Network Attack Attribution</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --dark:    #0A0F1E;
+      --dark2:   #111827;
+      --light:   #F4F6F9;
+      --white:   #FFFFFF;
+      --cyan:    #00D4AA;
+      --cyan2:   #00B894;
+      --text:    #1A1A2E;
+      --muted:   #6B7280;
+      --border:  #E5E7EB;
+      --red:     #EF4444;
+      --amber:   #F59E0B;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; color: var(--text); background: var(--white); }
+
+    /* ── NAVBAR ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(10,15,30,0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%; height: 64px;
+    }
+    .nav-logo {
+      font-size: 1.25rem; font-weight: 800; color: var(--white);
+      letter-spacing: -0.5px;
+    }
+    .nav-logo span { color: var(--cyan); }
+    .nav-links { display: flex; align-items: center; gap: 2rem; }
+    .nav-links a {
+      color: rgba(255,255,255,0.7); text-decoration: none;
+      font-size: 0.875rem; font-weight: 500; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+    .btn-cyan {
+      background: var(--cyan); color: var(--dark);
+      padding: 0.5rem 1.25rem; border-radius: 8px;
+      font-weight: 700; font-size: 0.875rem;
+      text-decoration: none; border: none; cursor: pointer;
+      transition: background .2s, transform .15s;
+      display: inline-block;
+    }
+    .btn-cyan:hover { background: var(--cyan2); transform: translateY(-1px); }
+    .btn-ghost {
+      border: 1.5px solid rgba(255,255,255,0.3); color: var(--white);
+      padding: 0.5rem 1.25rem; border-radius: 8px;
+      font-weight: 600; font-size: 0.875rem;
+      text-decoration: none; cursor: pointer;
+      transition: border-color .2s, color .2s;
+      background: transparent; display: inline-block;
+    }
+    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* ── SECTIONS ── */
+    section { padding: 96px 5%; }
+    section.dark-section { background: var(--dark); color: var(--white); }
+    section.light-section { background: var(--light); }
+    section.white-section { background: var(--white); }
+
+    .section-tag {
+      display: inline-block; background: rgba(0,212,170,0.12);
+      color: var(--cyan); font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 0.3rem 0.75rem; border-radius: 20px; margin-bottom: 1rem;
+    }
+    h2.section-title {
+      font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 800;
+      line-height: 1.2; margin-bottom: 1rem;
+    }
+    .section-subtitle {
+      font-size: 1rem; color: var(--muted); max-width: 560px; line-height: 1.7;
+    }
+    .section-subtitle.dark { color: rgba(255,255,255,0.6); }
+    .center { text-align: center; }
+    .center .section-subtitle { margin: 0 auto; }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh; background: var(--dark);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 120px 5% 80px;
+      position: relative; overflow: hidden;
+    }
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,170,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,170,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .hero-glow {
+      position: absolute; width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,212,170,0.12) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -60%);
+      pointer-events: none;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 800px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.3);
+      color: var(--cyan); border-radius: 20px; padding: 0.35rem 1rem;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 1.5rem;
+    }
+    .hero-badge::before { content: "●"; font-size: 0.5rem; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    h1 {
+      font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 800;
+      color: var(--white); line-height: 1.1; margin-bottom: 1.25rem;
+      letter-spacing: -1px;
+    }
+    h1 em { color: var(--cyan); font-style: normal; }
+    .hero-sub {
+      font-size: 1.1rem; color: rgba(255,255,255,0.65);
+      max-width: 600px; margin: 0 auto 2.5rem; line-height: 1.7;
+    }
+    .hero-ctas { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 3.5rem; }
+    .stat-ticker {
+      display: flex; gap: 2.5rem; justify-content: center; flex-wrap: wrap;
+    }
+    .stat-item { text-align: center; }
+    .stat-num {
+      font-size: 1.75rem; font-weight: 800; color: var(--cyan);
+      display: block; line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.75rem; color: rgba(255,255,255,0.5);
+      text-transform: uppercase; letter-spacing: 1px; margin-top: 4px;
+    }
+    .stat-divider { width: 1px; background: rgba(255,255,255,0.1); }
+
+    /* ── PROBLEM ── */
+    .problem-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;
+      margin-top: 3rem;
+    }
+    .problem-card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 16px; padding: 2rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .problem-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    .problem-num {
+      font-size: 2.5rem; font-weight: 800; color: var(--cyan);
+      line-height: 1; margin-bottom: 0.75rem;
+    }
+    .problem-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .problem-card p { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── HOW IT WORKS ── */
+    .phase-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem;
+      margin-top: 3rem;
+    }
+    @media(max-width:768px){ .phase-grid { grid-template-columns: 1fr; } }
+    .phase-card {
+      background: var(--white); border-radius: 14px; padding: 1.5rem;
+      border: 1px solid var(--border);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .phase-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 4px 20px rgba(0,212,170,0.08);
+    }
+    .phase-num {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--cyan); color: var(--dark);
+      font-weight: 800; font-size: 0.8rem;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 0.75rem;
+    }
+    .phase-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .phase-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .phase-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── CONFIDENCE SCORE ── */
+    .formula-display {
+      background: rgba(0,212,170,0.06); border: 1px solid rgba(0,212,170,0.2);
+      border-radius: 16px; padding: 2rem; text-align: center;
+      margin: 2.5rem 0;
+    }
+    .formula-text {
+      font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: 700;
+      color: var(--white); font-family: 'Courier New', monospace; letter-spacing: 0.5px;
+    }
+    .formula-text .var { color: var(--cyan); }
+    .factor-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;
+      margin-top: 2rem;
+    }
+    .factor-card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 1.5rem;
+    }
+    .factor-card h3 { font-size: 0.95rem; font-weight: 700; color: var(--white); margin-bottom: 0.25rem; }
+    .factor-card .weight {
+      font-size: 1.5rem; font-weight: 800; color: var(--cyan); margin-bottom: 0.5rem;
+    }
+    .factor-card p { font-size: 0.8rem; color: rgba(255,255,255,0.5); line-height: 1.5; }
+    .factor-bar-bg {
+      background: rgba(255,255,255,0.08); border-radius: 4px; height: 6px;
+      margin-top: 1rem; overflow: hidden;
+    }
+    .factor-bar { height: 100%; background: var(--cyan); border-radius: 4px;
+      transition: width 1s ease; }
+
+    /* ── VS VIRUSTOTAL ── */
+    .comparison-table {
+      width: 100%; border-collapse: collapse; margin-top: 2.5rem;
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    }
+    .comparison-table th {
+      padding: 1rem 1.5rem; font-size: 0.9rem; font-weight: 700;
+      text-align: left;
+    }
+    .comparison-table th:first-child { background: var(--light); color: var(--muted); }
+    .comparison-table th.vt-col { background: #FEE2E2; color: #991B1B; }
+    .comparison-table th.cs-col { background: rgba(0,212,170,0.12); color: #065F46; }
+    .comparison-table td {
+      padding: 0.85rem 1.5rem; font-size: 0.875rem;
+      border-top: 1px solid var(--border);
+    }
+    .comparison-table tr:hover td { background: rgba(0,212,170,0.02); }
+    .comparison-table td:first-child { font-weight: 600; color: var(--text); }
+    .comparison-table td.vt-val { color: #6B7280; }
+    .comparison-table td.cs-val { color: var(--text); font-weight: 500; }
+    .tick { color: var(--cyan); font-weight: 700; margin-right: 4px; }
+    .cross { color: var(--red); margin-right: 4px; }
+
+    /* ── WHO IT HELPS ── */
+    .helps-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem; margin-top: 3rem;
+    }
+    .helps-card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.75rem;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .helps-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.07); }
+    .helps-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .helps-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .helps-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── TECH STACK ── */
+    .tech-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 1rem; margin-top: 3rem;
+    }
+    .tech-item {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.25rem 0.75rem;
+      text-align: center; font-size: 0.8rem; font-weight: 600;
+      color: var(--text); transition: border-color .2s, box-shadow .2s;
+    }
+    .tech-item:hover {
+      border-color: var(--cyan); box-shadow: 0 4px 12px rgba(0,212,170,0.1);
+    }
+    .tech-item .tech-icon { font-size: 1.75rem; display: block; margin-bottom: 0.5rem; }
+
+    /* ── CTA ── */
+    #cta {
+      background: var(--dark); text-align: center; padding: 100px 5%;
+    }
+    #cta h2 { color: var(--white); font-size: clamp(1.75rem, 3.5vw, 2.75rem); font-weight: 800; margin-bottom: 1rem; }
+    #cta p { color: rgba(255,255,255,0.6); margin-bottom: 2.5rem; font-size: 1rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: #060A14; color: rgba(255,255,255,0.5);
+      padding: 60px 5% 32px;
+    }
+    .footer-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 2rem; margin-bottom: 3rem;
+    }
+    .footer-col h4 { color: var(--white); font-size: 0.875rem; font-weight: 700; margin-bottom: 1rem; }
+    .footer-col a {
+      display: block; color: rgba(255,255,255,0.45); font-size: 0.8rem;
+      text-decoration: none; margin-bottom: 0.5rem; transition: color .2s;
+    }
+    .footer-col a:hover { color: var(--cyan); }
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 1.5rem; font-size: 0.75rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    }
+
+    /* ── ANIMATIONS ── */
+    .fade-in { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--dark); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,212,170,0.4); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════ NAVBAR ══════════════════ -->
+<nav>
+  <div class="nav-logo">Campaign<span>Shield</span></div>
+  <div class="nav-links">
+    <a href="#how-it-works">How It Works</a>
+    <a href="#vs-virustotal">vs VirusTotal</a>
+    <a href="#who-helps">Who It Helps</a>
+    <a href="#tech-stack">Tech Stack</a>
+    <a href="#cta" class="btn-cyan">Try Demo</a>
+  </div>
+</nav>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge">AI-Powered Threat Attribution</div>
+    <h1>Identify <em>coordinated attack campaigns</em> before your analysts can.</h1>
+    <p class="hero-sub">
+      CampaignShield ingests raw network flows, clusters suspicious IPs into
+      campaigns using unsupervised ML, and scores attribution confidence — all in
+      a fully automated nine-phase pipeline.
+    </p>
+    <div class="hero-ctas">
+      <a href="#cta" class="btn-cyan">&#9654;&nbsp; Run Demo</a>
+      <a href="#how-it-works" class="btn-ghost">See How It Works ↓</a>
+    </div>
+    <div class="stat-ticker">
+      <div class="stat-item">
+        <span class="stat-num" id="ctr-flows">0</span>
+        <span class="stat-label">Flows Processed</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-num">13</span>
+        <span class="stat-label">CTU-13 Scenarios</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-num">9</span>
+        <span class="stat-label">Pipeline Phases</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-num">19</span>
+        <span class="stat-label">Feature Dimensions</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ PROBLEM ══════════════════ -->
+<section id="problem" class="white-section">
+  <div class="center fade-in">
+    <div class="section-tag">The Problem</div>
+    <h2 class="section-title">Security teams are drowning in isolated alerts</h2>
+    <p class="section-subtitle">
+      Enterprise SIEMs fire thousands of individual IP alerts daily. None of them
+      tell you whether those IPs are part of a single coordinated campaign.
+    </p>
+  </div>
+  <div class="problem-cards">
+    <div class="problem-card fade-in">
+      <div class="problem-num">87%</div>
+      <h3>Alerts lack campaign context</h3>
+      <p>The vast majority of IDS alerts flag individual IPs with no indication of
+         whether they're part of a coordinated botnet or scan campaign.</p>
+    </div>
+    <div class="problem-card fade-in">
+      <div class="problem-num">3–5<small style="font-size:1.2rem"> days</small></div>
+      <h3>Manual attribution is too slow</h3>
+      <p>Experienced analysts spend days of manual OSINT pivoting to correlate
+         disparate IPs into a campaign — time attackers use to escalate.</p>
+    </div>
+    <div class="problem-card fade-in">
+      <div class="problem-num">0/73</div>
+      <h3>Fresh IPs evade reputation checks</h3>
+      <p>Attackers spin up new infrastructure daily. VirusTotal returns clean for
+         zero-day botnet IPs — CampaignShield finds them via behavior instead.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ HOW IT WORKS ══════════════════ -->
+<section id="how-it-works" class="light-section">
+  <div class="center fade-in">
+    <div class="section-tag">The Pipeline</div>
+    <h2 class="section-title">Nine phases. Fully automated. Zero manual pivoting.</h2>
+    <p class="section-subtitle">
+      From raw network captures to a confidence-scored campaign report in minutes.
+    </p>
+  </div>
+  <div class="phase-grid">
+    <div class="phase-card fade-in">
+      <div class="phase-num">01</div>
+      <div class="phase-icon">📥</div>
+      <h3>Ingest</h3>
+      <p>Accepts Binetflow, PCAP, and Zeek conn.log. Reads directly from zip — no extraction needed. Normalises to a unified schema.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">02</div>
+      <div class="phase-icon">🔬</div>
+      <h3>Feature Engineering</h3>
+      <p>Computes a 19-dimensional behavioral fingerprint per source IP per hour: scan entropy, beacon CoV, payload asymmetry, and 16 more.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">03</div>
+      <div class="phase-icon">🔵</div>
+      <h3>Clustering</h3>
+      <p>K-Means (k=2..15) + HDBSCAN. Optimal k selected by maximising Silhouette Score. Groups IPs into coordinated campaigns.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">04</div>
+      <div class="phase-icon">🌐</div>
+      <h3>Infrastructure Overlap</h3>
+      <p>Resolves ASN and /24 subnet per IP. Computes I(k) — fraction of campaign IPs sharing hosting provider or subnet.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">05</div>
+      <div class="phase-icon">⏱️</div>
+      <h3>Timing Correlation</h3>
+      <p>Pearson |r| between campaign hourly activity profile and global traffic. High T(k) = simultaneous activation on C2 command.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">06</div>
+      <div class="phase-icon">🎯</div>
+      <h3>Attribution Confidence</h3>
+      <p>C(k) = 0.35·B + 0.25·I + 0.20·T + 0.20·M. Weighted sum of four independent evidence axes. Guaranteed ∈ [0,1].</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">07</div>
+      <div class="phase-icon">🛡️</div>
+      <h3>Threat Intelligence</h3>
+      <p>VirusTotal v3 + AbuseIPDB v2 per campaign IP. Demo mode uses pre-seeded CTU-13 verdicts — no API keys needed.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">08</div>
+      <div class="phase-icon">📈</div>
+      <h3>Temporal Drift</h3>
+      <p>Cosine distance between 6-hour window centroids. Flags campaigns where drift &gt; 0.15 — indicating a mid-campaign tactic change.</p>
+    </div>
+    <div class="phase-card fade-in">
+      <div class="phase-num">09</div>
+      <div class="phase-icon">📄</div>
+      <h3>Report Generation</h3>
+      <p>Exportable JSON and PDF incident reports with confidence charts, IP tables, and optional GPT-4o narrative summary.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ CONFIDENCE SCORE ══════════════════ -->
+<section id="confidence" class="dark-section">
+  <div class="center fade-in">
+    <div class="section-tag">Mathematical Rigor</div>
+    <h2 class="section-title" style="color:var(--white)">Attribution Confidence Formula</h2>
+    <p class="section-subtitle dark">
+      Not a black box. Every confidence score is a transparent, auditable
+      weighted sum of four independent evidence axes.
+    </p>
+  </div>
+  <div class="formula-display fade-in">
+    <div class="formula-text">
+      <span class="var">C(k)</span> = 0.35 · <span class="var">B(k)</span>
+      &nbsp;+&nbsp; 0.25 · <span class="var">I(k)</span>
+      &nbsp;+&nbsp; 0.20 · <span class="var">T(k)</span>
+      &nbsp;+&nbsp; 0.20 · <span class="var">M(k)</span>
+    </div>
+    <p style="color:rgba(255,255,255,0.4); font-size:0.8rem; margin-top:0.75rem;">
+      Weights sum to 1.0 &nbsp;·&nbsp; C(k) guaranteed ∈ [0, 1]
+    </p>
+  </div>
+  <div class="factor-cards fade-in">
+    <div class="factor-card">
+      <div class="weight">B(k) <span style="font-size:1rem;color:rgba(255,255,255,0.4)">× 0.35</span></div>
+      <h3>Behavioural Cohesion</h3>
+      <p>Mean pairwise cosine similarity of fingerprint vectors. High B(k) = IPs behave identically — same malware, same C2 instructions.</p>
+      <div class="factor-bar-bg"><div class="factor-bar" style="width:35%"></div></div>
+    </div>
+    <div class="factor-card">
+      <div class="weight">I(k) <span style="font-size:1rem;color:rgba(255,255,255,0.4)">× 0.25</span></div>
+      <h3>Infrastructure Overlap</h3>
+      <p>Fraction of IPs sharing the majority ASN or /24 subnet. Coordinated attacks typically use the same rented infrastructure.</p>
+      <div class="factor-bar-bg"><div class="factor-bar" style="width:25%"></div></div>
+    </div>
+    <div class="factor-card">
+      <div class="weight">T(k) <span style="font-size:1rem;color:rgba(255,255,255,0.4)">× 0.20</span></div>
+      <h3>Timing Correlation</h3>
+      <p>Absolute Pearson r between campaign hourly activity and global traffic. High T(k) = simultaneous activation from central C2.</p>
+      <div class="factor-bar-bg"><div class="factor-bar" style="width:20%"></div></div>
+    </div>
+    <div class="factor-card">
+      <div class="weight">M(k) <span style="font-size:1rem;color:rgba(255,255,255,0.4)">× 0.20</span></div>
+      <h3>Threat Intel Match</h3>
+      <p>Fraction of campaign IPs flagged by VirusTotal or AbuseIPDB. Corroborates behavioral findings with external reputation data.</p>
+      <div class="factor-bar-bg"><div class="factor-bar" style="width:20%"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ VS VIRUSTOTAL ══════════════════ -->
+<section id="vs-virustotal" class="white-section">
+  <div class="center fade-in">
+    <div class="section-tag">Comparison</div>
+    <h2 class="section-title">Why not just use VirusTotal?</h2>
+    <p class="section-subtitle">
+      VirusTotal tells you if a single IP is known-bad. CampaignShield tells you
+      <em>who orchestrated the attack and how confident you can be.</em>
+    </p>
+  </div>
+  <div class="fade-in" style="overflow-x:auto">
+  <table class="comparison-table">
+    <thead>
+      <tr>
+        <th>Dimension</th>
+        <th class="vt-col">VirusTotal</th>
+        <th class="cs-col">CampaignShield</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Unit of analysis</td>
+        <td class="vt-val"><span class="cross">✗</span>Single file / URL / IP — one IOC at a time</td>
+        <td class="cs-val"><span class="tick">✓</span>Entire campaign — groups of coordinated IPs</td>
+      </tr>
+      <tr>
+        <td>Approach</td>
+        <td class="vt-val"><span class="cross">✗</span>Reactive lookup after you already have a suspect</td>
+        <td class="cs-val"><span class="tick">✓</span>Proactive discovery from raw flow data</td>
+      </tr>
+      <tr>
+        <td>Machine learning</td>
+        <td class="vt-val"><span class="cross">✗</span>None (signature aggregation from 70+ AV engines)</td>
+        <td class="cs-val"><span class="tick">✓</span>K-Means + HDBSCAN on 19-dim behavioral fingerprints</td>
+      </tr>
+      <tr>
+        <td>Fresh / zero-day IPs</td>
+        <td class="vt-val"><span class="cross">✗</span>Returns "clean" — completely blind</td>
+        <td class="cs-val"><span class="tick">✓</span>Clusters them behaviorally regardless of reputation</td>
+      </tr>
+      <tr>
+        <td>Temporal analysis</td>
+        <td class="vt-val"><span class="cross">✗</span>None</td>
+        <td class="cs-val"><span class="tick">✓</span>Drift detection flags mid-campaign tactic changes</td>
+      </tr>
+      <tr>
+        <td>Confidence scoring</td>
+        <td class="vt-val"><span class="cross">✗</span>Binary / engine count — no attribution confidence</td>
+        <td class="cs-val"><span class="tick">✓</span>Mathematically grounded C(k) ∈ [0,1] with 4 axes</td>
+      </tr>
+      <tr>
+        <td>Output</td>
+        <td class="vt-val"><span class="cross">✗</span>"38/73 engines flagged this"</td>
+        <td class="cs-val"><span class="tick">✓</span>Campaign timelines, attack graphs, exportable reports</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ══════════════════ WHO IT HELPS ══════════════════ -->
+<section id="who-helps" class="light-section">
+  <div class="center fade-in">
+    <div class="section-tag">Use Cases</div>
+    <h2 class="section-title">Built for every team on the front line</h2>
+    <p class="section-subtitle">
+      From SOC analysts to CISOs, CampaignShield delivers the right intelligence
+      at the right level of detail.
+    </p>
+  </div>
+  <div class="helps-grid">
+    <div class="helps-card fade-in">
+      <div class="helps-icon">🖥️</div>
+      <h3>SOC Teams</h3>
+      <p>Reduces thousands of individual IDS alerts into a handful of named campaigns — analysts respond at campaign level, not IP level.</p>
+    </div>
+    <div class="helps-card fade-in">
+      <div class="helps-icon">🚨</div>
+      <h3>Incident Response</h3>
+      <p>Full campaign blast radius — all coordinated IPs, their roles, tactic timeline — delivered in minutes instead of days of manual pivoting.</p>
+    </div>
+    <div class="helps-card fade-in">
+      <div class="helps-icon">🔍</div>
+      <h3>Threat Hunters</h3>
+      <p>Surfaces previously unknown coordinated infrastructure through behavioral clustering, even when IPs have zero reputation hits.</p>
+    </div>
+    <div class="helps-card fade-in">
+      <div class="helps-icon">🏦</div>
+      <h3>Banks &amp; Finance</h3>
+      <p>Identifies coordinated credential-stuffing or DDoS campaigns before escalation, even when individual IPs appear clean.</p>
+    </div>
+    <div class="helps-card fade-in">
+      <div class="helps-icon">📡</div>
+      <h3>Telecom / ISPs</h3>
+      <p>Detects coordinated scanning campaigns originating from your IP ranges before abuse reports arrive from downstream.</p>
+    </div>
+    <div class="helps-card fade-in">
+      <div class="helps-icon">🏢</div>
+      <h3>CISO / Management</h3>
+      <p>Exportable PDF reports with confidence scores and executive summaries for board-level communication and insurance claims.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ TECH STACK ══════════════════ -->
+<section id="tech-stack" class="white-section">
+  <div class="center fade-in">
+    <div class="section-tag">Technology</div>
+    <h2 class="section-title">Built on a production-grade ML stack</h2>
+    <p class="section-subtitle">Every component chosen for real-world scalability and reproducibility.</p>
+  </div>
+  <div class="tech-grid fade-in">
+    <div class="tech-item"><span class="tech-icon">🐍</span>Python 3.11</div>
+    <div class="tech-item"><span class="tech-icon">🐼</span>pandas</div>
+    <div class="tech-item"><span class="tech-icon">🔢</span>NumPy</div>
+    <div class="tech-item"><span class="tech-icon">🤖</span>scikit-learn</div>
+    <div class="tech-item"><span class="tech-icon">🌲</span>XGBoost</div>
+    <div class="tech-item"><span class="tech-icon">🧠</span>TensorFlow</div>
+    <div class="tech-item"><span class="tech-icon">📊</span>Plotly Dash</div>
+    <div class="tech-item"><span class="tech-icon">🌶️</span>Flask</div>
+    <div class="tech-item"><span class="tech-icon">🐬</span>MySQL</div>
+    <div class="tech-item"><span class="tech-icon">🤝</span>OpenAI API</div>
+    <div class="tech-item"><span class="tech-icon">🐳</span>Docker</div>
+    <div class="tech-item"><span class="tech-icon">☸️</span>Kubernetes</div>
+  </div>
+</section>
+
+<!-- ══════════════════ CTA ══════════════════ -->
+<section id="cta">
+  <div class="fade-in">
+    <div class="section-tag" style="background:rgba(0,212,170,0.12);color:var(--cyan)">Live Demo</div>
+    <h2>See CampaignShield attribute a real botnet campaign.</h2>
+    <p>40,000 synthetic flows. Three coordinated botnet campaigns. Full 9-phase pipeline.<br>No API keys needed — runs in demo mode instantly.</p>
+    <a href="/dashboard" class="btn-cyan" style="font-size:1rem; padding:0.875rem 2rem;">
+      Launch Demo &nbsp;→
+    </a>
+  </div>
+</section>
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-col">
+      <div class="nav-logo" style="font-size:1.1rem;margin-bottom:0.75rem">
+        Campaign<span style="color:var(--cyan)">Shield</span>
+      </div>
+      <p style="font-size:0.8rem;line-height:1.6;">
+        Automated network attack attribution using unsupervised ML and
+        mathematically grounded confidence scoring.
+      </p>
+    </div>
+    <div class="footer-col">
+      <h4>Pipeline Phases</h4>
+      <a href="#how-it-works">01 Ingest</a>
+      <a href="#how-it-works">02 Feature Engineering</a>
+      <a href="#how-it-works">03 Clustering</a>
+      <a href="#how-it-works">04–05 Infrastructure &amp; Timing</a>
+      <a href="#confidence">06 Attribution Confidence</a>
+      <a href="#how-it-works">07–09 Intel, Drift, Reports</a>
+    </div>
+    <div class="footer-col">
+      <h4>Tech</h4>
+      <a href="#tech-stack">Python / scikit-learn</a>
+      <a href="#tech-stack">K-Means + HDBSCAN</a>
+      <a href="#tech-stack">Flask + Dash</a>
+      <a href="#tech-stack">Docker + Kubernetes</a>
+    </div>
+    <div class="footer-col">
+      <h4>Dataset</h4>
+      <a href="#">CTU-13 (Stratosphere IPS)</a>
+      <a href="#">13 Botnet Scenarios</a>
+      <a href="#">Labelled Ground Truth</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 CampaignShield. Built for academic and research purposes.</span>
+    <span>Dataset: CTU-13 — Stratosphere IPS Laboratory, FEL CVUT</span>
+  </div>
+</footer>
+
+<!-- ══════════════════ SCRIPTS ══════════════════ -->
+<script>
+  // Fade-in on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add("visible"); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".fade-in").forEach(el => observer.observe(el));
+
+  // Counter animation for flows
+  function animateCounter(el, target, duration = 2000) {
+    let start = 0;
+    const step = target / (duration / 16);
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= target) { el.textContent = target.toLocaleString(); clearInterval(timer); return; }
+      el.textContent = Math.floor(start).toLocaleString();
+    }, 16);
+  }
+  const flowEl = document.getElementById("ctr-flows");
+  const heroObserver = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) { animateCounter(flowEl, 40000); heroObserver.disconnect(); }
+  }, { threshold: 0.5 });
+  heroObserver.observe(document.getElementById("hero"));
+
+  // Factor bar animation on scroll
+  const barObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll(".factor-bar").forEach(bar => {
+          bar.style.width = bar.style.width; // trigger reflow via existing inline style
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll(".factor-cards").forEach(el => barObserver.observe(el));
+</script>
+</body>
+</html>

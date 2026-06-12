@@ -1,0 +1,70 @@
+name: CampaignShield CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: campaignshield
+          MYSQL_USER: campaignshield
+          MYSQL_PASSWORD: changeme
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Wait for MySQL
+        run: |
+          for i in {1..30}; do
+            mysqladmin ping -h 127.0.0.1 -u root -prootpass && break || sleep 2
+          done
+
+      - name: Init schema
+        run: mysql -h 127.0.0.1 -u root -prootpass campaignshield < database/schema.sql
+
+      - name: Run unit tests
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USER: campaignshield
+          DB_PASSWORD: changeme
+          DB_NAME: campaignshield
+          DEMO: "true"
+        run: pytest tests/ -v --tb=short
+
+      - name: Run demo pipeline (smoke test)
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USER: campaignshield
+          DB_PASSWORD: changeme
+          DB_NAME: campaignshield
+          DEMO: "true"
+        run: python src/pipeline.py --demo

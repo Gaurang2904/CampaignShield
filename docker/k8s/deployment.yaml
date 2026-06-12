@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campaignshield
+  labels:
+    app: campaignshield
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: campaignshield
+  template:
+    metadata:
+      labels:
+        app: campaignshield
+    spec:
+      containers:
+        - name: campaignshield
+          image: campaignshield:latest
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - secretRef:
+                name: campaignshield-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "2Gi"
+              cpu: "2000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: campaignshield-svc
+spec:
+  selector:
+    app: campaignshield
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+  type: LoadBalancer

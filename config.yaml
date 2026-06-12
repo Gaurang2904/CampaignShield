@@ -1,0 +1,34 @@
+# CampaignShield — Attack Attribution Pipeline Configuration
+
+DEMO_MODE: false
+
+# CTU-13 data paths
+ctu13_csv: "C:/Users/hi/Downloads/ctu13_scenario1.csv"
+sample_rows: 50000
+
+# Attribution confidence weights — must sum to 1.0
+# C(k) = w1·B(k) + w2·I(k) + w3·T(k) + w4·M(k)
+attribution_weights:
+  w1: 0.35   # Behavioral Cohesion
+  w2: 0.25   # Infrastructure Overlap
+  w3: 0.20   # Timing Correlation
+  w4: 0.20   # Threat Intel Match
+
+drift_threshold: 0.15
+drift_window_hours: 6
+
+clustering:
+  k_min: 2
+  k_max: 15
+  random_state: 42
+  min_ip_flows: 10   # filter IPs with fewer flows than this
+
+iot_ports: [23, 2323, 7547, 8080, 8443, 5555, 48101, 37215, 9527, 37777, 554, 1900, 5000, 49152]
+
+threat_intel:
+  virustotal_threshold: 1     # VT malicious engine count
+  abuseipdb_threshold: 25     # AbuseIPDB confidence score
+
+dashboard:
+  host: "0.0.0.0"
+  port: 5000
